@@ -1,14 +1,22 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * 2048.c -- game main logic
+ * Author: neonmz
+*/
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <time.h>
 #include <string.h>
 #ifndef _WIN32
+// for UNIX
 #include <termios.h>
 #include <signal.h>
 #include <unistd.h>
 #include <pthread.h>
 #else
+// for Windows
 #define bzero(mem, size) memset(mem, 0, size)
 #endif
 #include "shared.h"
@@ -26,13 +34,13 @@
 #define K_D 4
 
 // 全局棋盘，bss 0
-block2048_t b[4][4] /* = 
+block2048_t b[4][4]  = 
 {
-    {64,  4,  8,   2},
-    {32,  8, 32, 256},
-    { 8, 64,  0,   8},
-    { 2,  4, 16,   0}
-} */; // 测试用 GAME OVER 数据
+    {2048,  1024,  512,   256},
+    {16,  32, 64, 128},
+    { 8, 4,  2,   2},
+    { 0,  4, 16,   0}
+} ; // 测试用 GAME OVER 数据
 char is_new[4][4];
 
 // MARK: 输入
@@ -237,7 +245,8 @@ void move_up()
         bzero(is_new, sizeof(is_new)); // 清空标志位（bsd风格）
     }
     
-}void move_down()
+}
+void move_down()
 {
     debug_puts(__func__);
     int is_updated, need_gen = 0;
@@ -395,7 +404,7 @@ void init_env()
     dump();
 }
 
-void restart()
+void restart() // 重启游戏
 {
     bzero(b, sizeof(b));
     *get_empty() = gen_block_num();
@@ -403,7 +412,7 @@ void restart()
     dump();
 }
 
-void game_loop()
+void game_loop() //游戏事件分发
 {
     char c;
     while (is_move_up() || is_move_down() || is_move_left() || is_move_right())

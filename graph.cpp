@@ -1,8 +1,15 @@
-#include <graphics.h>	
+/*
+ cooperator:Mobell
+ mainWork:GraphUI
+
+*/
+
+#include <graphics.h>	//图形化接口
 #include <iostream>
 #include <stdint.h>
 #include <string>
-#include "shared.h"
+#include "shared.h" 
+
 //定义窗口长和宽
 const int WIN_W = 500;
 const int WIN_H = 650;
@@ -14,6 +21,7 @@ const int BOARD_XR = BOARD_XL + BOARD_W;
 const int BOARD_YT = 160;
 const int BOARD_YD = BOARD_YT + BOARD_W;
 
+//棋子大小和间隔
 const int CELL_GAP = 10;
 const int CELL_W = 90;
 
@@ -28,12 +36,14 @@ struct TileStyle {
 //      _stprintf_s(buf, _T("%d"), str);
 // }
 
+//文本样式
 LOGFONT text = {
     .lfHeight = 46,
     .lfFaceName = _T("黑体")
     
 };
 
+//棋子样式
 TileStyle getTileStyle(int value) {
     switch (value) {
         case 0:    return {RGB(205, 193, 180), RGB(119, 110, 101), 40};
@@ -46,9 +56,9 @@ TileStyle getTileStyle(int value) {
         case 128:  return {RGB(237, 207, 114), RGB(249, 246, 242), 34};
         case 256:  return {RGB(237, 204,  97), RGB(249, 246, 242), 34};
         case 512:  return {RGB(237, 200,  80), RGB(249, 246, 242), 34};
-        case 1024: return {RGB(237, 197,  63), RGB(249, 246, 242), 28};
-        case 2048: return {RGB(237, 194,  46), RGB(249, 246, 242), 28};
-        default:   return {RGB( 60,  58,  50), RGB(249, 246, 242), 24};
+        case 1024: return {RGB(237, 197,  63), RGB(249, 246, 242), 30};
+        case 2048: return {RGB(237, 194,  46), RGB(249, 246, 242), 30};
+        default:   return {RGB( 60,  58,  50), RGB(249, 246, 242), 28};
     }
 }
 
@@ -106,6 +116,10 @@ _EXTERN_C void dump() {
             int x = CELL_GAP + j * (CELL_GAP + CELL_W);
             int y = CELL_GAP + i * (CELL_GAP + CELL_W);
             TileStyle st = getTileStyle(b[i][j]);
+        
+            gettextstyle(&text);
+            text.lfHeight = st.font_size;
+            settextstyle(&text);
             setfillcolor(st.bc);//棋子颜色
             solidroundrect(x, y, x + CELL_W, y + CELL_W, 20, 20);//棋子位置
             //棋子数字
