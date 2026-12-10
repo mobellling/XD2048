@@ -9,9 +9,9 @@ const int WIN_H = 650;
 
 //定义棋盘大小和位置
 const int BOARD_W = 410;
-const int BOARD_XL = 40;
+const int BOARD_XL = (WIN_W - BOARD_W) / 2;
 const int BOARD_XR = BOARD_XL + BOARD_W;
-const int BOARD_YT = 170;
+const int BOARD_YT = 160;
 const int BOARD_YD = BOARD_YT + BOARD_W;
 
 const int CELL_GAP = 10;
@@ -98,32 +98,26 @@ _EXTERN_C void dump() {
 
     setfillcolor(RGB(0Xf8,0Xf3,0Xe2));//背景颜色
     //背景框
-     fillroundrect(
-        BOARD_XL-30-10,
-        BOARD_YT-170-10,
-        BOARD_XR-30-10,
-        BOARD_YD-170-10,
-        20,
-        20
-    );
+    solidroundrect(0, 0, BOARD_W, BOARD_W, 20, 20);
     //棋子
     for(int i = 0 ; i<4 ; i++)
         for (int j = 0 ; j < 4; j++)
         {
+            int x = CELL_GAP + j * (CELL_GAP + CELL_W);
+            int y = CELL_GAP + i * (CELL_GAP + CELL_W);
             TileStyle st = getTileStyle(b[i][j]);
             setfillcolor(st.bc);//棋子颜色
-            solidroundrect(j*(CELL_GAP+CELL_W),i*(CELL_GAP+CELL_W),j*(CELL_GAP+CELL_W)+CELL_W,i*(CELL_GAP+CELL_W)+CELL_W,20,20);//棋子位置
+            solidroundrect(x, y, x + CELL_W, y + CELL_W, 20, 20);//棋子位置
             //棋子数字
-            gettextcolor();
-            gettextstyle(&text);
             if(b[i][j] != 0) {
                 TCHAR buf[64];
                 _stprintf_s(buf, _T("%d"), b[i][j]);
-                RECT rect = {j*(CELL_GAP+CELL_W),i*(CELL_GAP+CELL_W),j*(CELL_GAP+CELL_W)+CELL_W,i*(CELL_GAP+CELL_W)+CELL_W};
+                RECT rect = {x, y, x + CELL_W, y + CELL_W};
                 drawtext(buf, &rect, DT_CENTER | DT_SINGLELINE | DT_VCENTER);
 
             }
         }
+    setorigin(0, 0);
     FlushBatchDraw(); 
 
 }
