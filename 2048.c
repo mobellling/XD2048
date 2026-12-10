@@ -8,10 +8,10 @@
 #include <signal.h>
 #include <unistd.h>
 #include <pthread.h>
+#else
+#define bzero(mem, size) memset(mem, 0, size)
 #endif
-#include "gameLoop.c"
-
-typedef uint32_t block2048_t; // 定义block类型
+#include "shared.h"
 
 #ifdef DEBUG
 #define debug_puts(x) puts(x)
@@ -37,13 +37,10 @@ char is_new[4][4];
 
 // MARK: 输入
 #ifdef _WIN32
-
-// TODO
-
+// external
 #else
 
-inline
-static char sgetchar() // 获取输入
+char sgetchar() // 获取输入
 {
     char buf[16];
     int ret;
@@ -135,7 +132,7 @@ block2048_t * get_empty() // 获取空格子（理论上可能会返回NULL，�
     return pb[rand() % ((ppb - pb))];
 }
 #ifdef _WIN32
-
+// external
 #else
 void dump() // 输出当前棋盘（TUI）
 {
@@ -155,6 +152,7 @@ void dump() // 输出当前棋盘（TUI）
 int is_move_up()
 {
     debug_puts(__func__);
+    // 逐行检测是否可以移动/合并
     for (size_t i = 1; i < 4; i++)
         for (size_t j = 0; j < 4; j++)
             if (b[i][j] && (b[i - 1][j] == 0 || can_merge(i,j,i-1,j)))
@@ -189,9 +187,17 @@ int is_move_right()
     return 0;
         
 }
+/*
+* b[4][4]: 全局棋盘
+* is_new[4][4]: 标记一个格子是否为合并导致在本轮新出现的，如果是，则跳过，防止重复合并
+*/
 void move_up()
 {
     debug_puts(__func__);
+    /*
+    * is_updated: 标志是否本轮是否更新过棋盘，如果没有，证明移动完成了
+    * need_gen: 标志是否本次函数调用是否更新过棋盘，如果有，则生成新格子
+    */
     int is_updated, need_gen = 0;
     do
     {
@@ -200,39 +206,38 @@ void move_up()
         {
             for (size_t j = 0; j < 4; j++)
             {
-                if (!b[i][j]) continue; // 空格跳过
+                if (!b[i][j]) continue; // 跳过空格
                 
-                if (b[i - 1][j] == 0)
+                if (b[i - 1][j] == 0) // 可移动到相邻的空格
                 {
-                    b[i - 1][j] = b[i][j];
-                    b[i][j] = 0;
+                    b[i - 1][j] = b[i][j]; // 移动数值
+                    b[i][j] = 0; // 
 
-                    is_new[i - 1][j] = is_new[i][j];
-                    is_new[i][j] = 0;
-                    is_updated = 1;
-                    need_gen = 1;
+                    is_new[i - 1][j] = is_new[i][j]; // 移动标志
+                    is_new[i][j] = 0; // 
+                    is_updated = 1; // 标记更新
+                    need_gen = 1; //
                 }
-                else if (can_merge(i,j,i-1,j))
+                else if (can_merge(i,j,i-1,j)) // 可合并
                 {
-                    b[i - 1][j] *= 2;
-                    b[i][j] = 0;
+                    b[i - 1][j] *= 2; // 合并
+                    b[i][j] = 0; // 旧格归零
 
-                    is_new[i - 1][j] = 1;
-                    is_new[i][j] = 0;
+                    is_new[i - 1][j] = 1; // 标记为合并格
+                    is_new[i][j] = 0; // 空格清空（理论上肯定为0，可跳过）
                     is_updated = 1;
                     need_gen = 1;
                 }
             }
         }
-    } while (is_updated);
+    } while (is_updated); // 持续移动，直至全部格子无法移动
     if (need_gen) {
         *get_empty() = gen_block_num();
         dump();
-        bzero(is_new, sizeof(is_new));
+        bzero(is_new, sizeof(is_new)); // 清空标志位（bsd风格）
     }
     
-}
-void move_down()
+}void move_down()
 {
     debug_puts(__func__);
     int is_updated, need_gen = 0;
@@ -369,10 +374,11 @@ void init_env()
     pthread_t tid;
 #endif
     srand(time(NULL));
+    init_ui();
 
 #ifdef _WIN32
 
-// TODO
+// nothing
 
 #else
     sigfillset(&set); // 创建满信号集
@@ -397,6 +403,46 @@ void restart()
     dump();
 }
 
+void game_loop()
+{
+    char c;
+    while (is_move_up() || is_move_down() || is_move_left() || is_move_right())
+    {
+        c = sgetchar();
+        switch (c)
+        {
+        case 'W':
+            move_up();
+            break;
+        case 'S':
+            move_down();
+            break;
+        case 'A':
+            move_left();
+            break;
+        case 'D':
+            move_right();
+            break;
+        case 'R':
+#ifdef _WIN32
+            try_restart_while_playing();
+#else
+            printf("Do you really want to restart? ( Click R again )\r");
+            fflush(stdout);
+            if (sgetchar() == 'R')
+                restart();
+            else 
+            {
+
+                fputs("\033[J", stdout);
+                fflush(stdout);
+            }
+#endif
+            
+            
+        }
+    }
+}
 
 #ifndef _WIN32
 __attribute__((__noreturn__))
@@ -409,14 +455,15 @@ int main(int argc, char ** argv)
     {
         game_loop(); // 进入游戏主循环
 #ifdef _WIN32
-
+        game_over();
 #else
         printf("GAME OVER!\nDo you want to restart? ( Click R )\033[1A\r");
         fflush(stdout);
-#endif
         if (sgetchar() == 'R') // 如果输入了R，则重新开始
             restart();
         else exit(0);
+#endif
+
 
     }
 }
